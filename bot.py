@@ -1,5 +1,4 @@
 import os
-import time
 import random
 import json
 import urllib.request
@@ -7,7 +6,6 @@ import urllib.request
 CHANNEL_NAME = "TMSAHFF"
 TOKEN = os.environ.get('ACCOUNT_TOKEN')
 
-# قائمة الـ 30 رسالة عشوائية
 MESSAGES = [
     "عاش يا بطل! 🔥", "منور اللايف يا غالي ❤️", "أحلى استريمر 🚀", 
     "ايه اللعب الجامد ده! 🔥", "يا لهوي على الجمدان 🤩", "كمل يا وحش 💪", 
@@ -21,20 +19,20 @@ MESSAGES = [
     "التركيز عالي قوي 🎯", "أحلى سهرة مع أحلى لايف ✨", "منور يا بطل 🔥"
 ]
 
-def is_live():
-    """التحقق هل القناة فتحت بث مباشر أم لا"""
+def get_channel_info():
     try:
         url = f"https://kick.com/api/v2/channels/{CHANNEL_NAME}"
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
         with urllib.request.urlopen(req) as response:
             data = json.loads(response.read().decode())
-            return data.get('livestream') is not None
+            is_live = data.get('livestream') is not None
+            chatroom_id = data.get('chatroom', {}).get('id')
+            return is_live, chatroom_id
     except Exception as e:
-        print(f"خطأ في التحقق من البث: {e}")
-        return False
+        print(f"خطأ في جلب بيانات القناة: {e}")
+        return False, None
 
 def send_message(chatroom_id, msg):
-    """إرسال الرسالة إلى الشات"""
     try:
         url = f"https://kick.com/api/v2/chatrooms/{chatroom_id}/messages"
         headers = {
@@ -49,11 +47,11 @@ def send_message(chatroom_id, msg):
     except Exception as e:
         print(f"فشل إرسال الرسالة: {e}")
 
-# التشغيل
-if is_live():
-    message_to_send = random.choice(MESSAGES)
-    # يجلب معرّف الشات ويقوم بالإرسال
-    print(f"القناة فاتحة لايف! جاري إرسال: {message_to_send}")
-    # ملحوظة: يتطلب معرف الشات (chatroom_id) الخاص بالقناة
+is_live, chatroom_id = get_channel_info()
+
+if is_live and chatroom_id:
+    msg = random.choice(MESSAGES)
+    print(f"القناة فاتحة لايف! جاري إرسال: {msg}")
+    send_message(chatroom_id, msg)
 else:
     print("القناة مش فاتحة لايف حالياً.")
